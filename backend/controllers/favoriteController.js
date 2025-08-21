@@ -2,6 +2,7 @@ const { Favorite } = require("../models");
 const {Product} = require("../models");
 
 exports.addFavorite = async (req, res) => {
+  
   const { userId, productId } = req.body;
   try {
     await Favorite.create({ user_id: userId, product_id: productId });

@@ -1,4 +1,4 @@
-const { Op, fn, col, where, literal } = require("sequelize");
+const { Op } = require("sequelize");
 const { Product } = require("../models");
 
 exports.getProductById = async (req, res) => {

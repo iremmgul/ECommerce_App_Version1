@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from "react";
-import { View, TextInput, FlatList, Text, Image, ActivityIndicator, TouchableOpacity, } from "react-native";
+import { View, TextInput, FlatList, Text, Image, ActivityIndicator, TouchableOpacity } from "react-native";
 import axios from "axios";
 import styles from "../../assets/styles/productScreen.styles";
 import { useRouter } from "expo-router";
 import imageMap from "../../constants/imageMap";
 import { API_URL } from "../../constants/constantVariables";
 import FavoriteButton from "../../components/FavoriteButton";
+import useFavoriteStore from "../../store/favoriteStore";
+import useUserStore from "../../store/userStore";
 
 const ProductScreen = () => {
   const [searchTerm, setSearchTerm] = useState("");
@@ -15,6 +17,9 @@ const ProductScreen = () => {
   const [hasMore, setHasMore] = useState(true);
 
   const router = useRouter();
+
+  const { loadFavorites } = useFavoriteStore();
+  const userId = useUserStore((state) => state.userId);
 
   const fetchProducts = async (pageNumber = 1, term = "") => {
     if (loading) return;
@@ -36,16 +41,23 @@ const ProductScreen = () => {
     }
     setLoading(false);
   };
-
+  
+  // Arama (debounce)
   useEffect(() => {
-    
     const timeout = setTimeout(() => {
       setPage(1);
       fetchProducts(1, searchTerm);
-    }, 300); // debounce etkisi
+    }, 300);
 
     return () => clearTimeout(timeout);
   }, [searchTerm]);
+
+  // Kullanıcı giriş yaptıysa favorileri yükle
+  useEffect(() => {
+    if (userId?.userId) {
+      loadFavorites(userId.userId);
+    }
+  }, [userId.userId]);
 
   const loadMore = () => {
     if (!loading && hasMore) {
@@ -61,9 +73,12 @@ const ProductScreen = () => {
       ? parseInt(imageFilename.replace("product", "").replace(".png", ""))
       : null;
     const localImage = imageMap[imageNumber];
-
+    
     return (
-      <TouchableOpacity style={styles.card} onPress={() => router.push(`/product/${item.id}`)}>
+      <TouchableOpacity
+        style={styles.card}
+        onPress={() => router.push(`/product/${item.id}`)}
+      >
         {localImage ? (
           <Image source={localImage} style={styles.image} />
         ) : (
@@ -82,23 +97,20 @@ const ProductScreen = () => {
         placeholder="Search..."
         style={styles.searchInput}
         value={searchTerm}
-        onChangeText={(text) => {
-          setSearchTerm(text); 
-        }}
+        onChangeText={(text) => setSearchTerm(text)}
       />
 
-<FlatList
-  data={products}
-  renderItem={renderItem}
-  keyExtractor={(item) => item.id.toString()}
-  numColumns={2} 
-  contentContainerStyle={styles.listContainer} 
-  onEndReached={loadMore}
-  onEndReachedThreshold={0.4}
-  ListFooterComponent={loading && <ActivityIndicator />}
-  showsVerticalScrollIndicator={false}
-/>
-
+      <FlatList
+        data={products}
+        renderItem={renderItem}
+        keyExtractor={(item) => item.id.toString()}
+        numColumns={2}
+        contentContainerStyle={styles.listContainer}
+        onEndReached={loadMore}
+        onEndReachedThreshold={0.4}
+        ListFooterComponent={loading && <ActivityIndicator />}
+        showsVerticalScrollIndicator={false}
+      />
     </View>
   );
 };
